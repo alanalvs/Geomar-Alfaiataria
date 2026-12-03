@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-serif: "Alice", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-ink: #0f0b09;
+  --color-ink-muted: #4e4844;
+  --color-stone: #dbd8d3;
+  --color-stone-warm: #e4e0d8;
+  --color-paper: #eceae5;
+  --color-slate-atelier: #54504e;
+  --color-atelier-dark: #14110f;
+  --color-thread: #c4af94;
+  --color-powder-blue: #a8b7cf;
+}
+
+@layer base {
+  html {
+    background-color: #14110f;
+    color: #0f0b09;
+    font-family: var(--font-serif);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: #dbd8d3;
+    color: #0f0b09;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: #0f0b09;
+    color: #eceae5;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c4af94;
+    outline-offset: 3px;
+  }
+}
+
+/* CRITICAL: clip instead of hidden preserves position: sticky inside Chapter 06 */
+.site-shell {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Subtle tactile linen fiber grain */
+.linen-grain {
+  position: relative;
+}
+
+.linen-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  z-index: 1;
+}
+
+.linen-grain-dark::after {
+  mix-blend-mode: screen;
+  opacity: 0.045;
+}
+
+/* Subtle architectural tailoring grid for drafting board */
+.tailor-grid {
+  background-image:
+    linear-gradient(to right, rgba(196, 175, 148, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(196, 175, 148, 0.07) 1px, transparent 1px),
+    linear-gradient(to right, rgba(196, 175, 148, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(196, 175, 148, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+}
+
+/* Running stitch dash animation on interactive hover */
+@keyframes stitchDash {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+.stitch-hover-animate:hover .stitch-border-path,
+.stitch-hover-animate:focus-visible .stitch-border-path {
+  animation: stitchDash 0.85s linear infinite;
+}
+
+/* Gentle cue bobbing for hero scroll indicator */
+@keyframes needleCue {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+.animate-needle-cue {
+  animation: needleCue 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-needle-cue,
+  .stitch-hover-animate:hover .stitch-border-path,
+  .stitch-hover-animate:focus-visible .stitch-border-path {
+    animation: none;
+  }
+}
