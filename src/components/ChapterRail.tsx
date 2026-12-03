@@ -1,3 +1,4 @@
+import { navigateToChapter } from '../utils/navigation';
 import React from 'react';
 import { CHAPTERS } from '../config/brand';
 
@@ -11,13 +12,6 @@ interface ChapterRailProps {
 export const ChapterRail: React.FC<ChapterRailProps> = ({ activeIndex }) => {
   const activeChapter = CHAPTERS[activeIndex] ?? CHAPTERS[0];
   const isDark = activeChapter.theme === 'dark';
-
-  const scrollToChapter = (id: string) => {
-    const target = document.getElementById(id);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
 
   return (
     <aside
@@ -41,8 +35,8 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({ activeIndex }) => {
             <button
               key={chapter.id}
               type="button"
-              onClick={() => scrollToChapter(chapter.id)}
-              aria-label={`Ir para Capítulo ${chapter.number}: ${chapter.title}`}
+              onClick={() => navigateToChapter(chapter.id)}
+              aria-label={`${chapter.number} · ${chapter.shortLabel} — ${chapter.title}`}
               aria-current={isActive ? 'step' : undefined}
               className="group relative flex cursor-pointer items-center gap-3 py-0.5 pr-0.5 text-right"
             >
@@ -50,7 +44,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({ activeIndex }) => {
                 className={`font-sans text-[9px] tracking-[0.22em] uppercase transition-all duration-300 ${
                   isActive
                     ? 'translate-x-0 opacity-95'
-                    : 'translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-75'
+                    : 'translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-75 group-focus-visible:translate-x-0 group-focus-visible:opacity-100'
                 }`}
               >
                 {chapter.number} · {chapter.shortLabel}

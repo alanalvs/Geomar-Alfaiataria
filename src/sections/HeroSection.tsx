@@ -1,3 +1,4 @@
+import { navigateToChapter } from '../utils/navigation';
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -72,6 +73,7 @@ export const HeroSection: React.FC = () => {
           start: 'top top',
           end: 'bottom top',
           scrub: true,
+          onToggle: self => sectionRef.current?.style.setProperty('--cue-play-state', self.isActive || self.progress === 0 ? 'running' : 'paused'),
         },
       });
     }, sectionRef);
@@ -79,12 +81,7 @@ export const HeroSection: React.FC = () => {
     return () => ctx.revert();
   }, [reducedMotion]);
 
-  const scrollToNext = () => {
-    const next = document.getElementById('capitulo-02');
-    if (next) {
-      next.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const scrollToNext = () => navigateToChapter('capitulo-02');
 
   return (
     <section
@@ -184,7 +181,7 @@ export const HeroSection: React.FC = () => {
         <button
           type="button"
           onClick={scrollToNext}
-          aria-label="Continuar para o Capítulo 02 — Quem Somos"
+          aria-label="Desça para costurar a história — Capítulo 02, Quem Somos"
           className="group flex cursor-pointer flex-col items-center gap-2 text-[#ECEAE5]/80 transition-colors hover:text-[#C4AF94]"
         >
           <span className="font-sans text-[9px] tracking-[0.32em] uppercase">

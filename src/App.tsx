@@ -18,9 +18,18 @@ import { WomensCollectionSection } from './sections/WomensCollectionSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
+function ChapterNavigation() {
+  const activeChapterIndex = useActiveChapter();
+  return (
+    <>
+      <EditorialHeader activeChapterIndex={activeChapterIndex} />
+      <ChapterRail activeIndex={activeChapterIndex} />
+    </>
+  );
+}
+
 export function App() {
   const mainRef = useRef<HTMLElement>(null);
-  const activeChapterIndex = useActiveChapter();
 
   useEffect(() => {
     let cancelled = false;
@@ -33,29 +42,26 @@ export function App() {
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(refreshTriggers);
     }
-    window.addEventListener('load', refreshTriggers);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('load', refreshTriggers);
     };
   }, []);
 
   return (
     <div className="site-shell min-h-screen bg-[#DBD8D3] text-[#0F0B09]">
       <a
-        href="#capitulo-01"
+        href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:bg-[#14110F] focus:px-4 focus:py-2 focus:font-sans focus:text-xs focus:tracking-[0.2em] focus:text-[#ECEAE5] focus:uppercase"
       >
         Ir para o conteúdo principal
       </a>
 
       <ScrollProgressBar />
-      <EditorialHeader activeChapterIndex={activeChapterIndex} />
-      <ChapterRail activeIndex={activeChapterIndex} />
+      <ChapterNavigation />
       <FloatingWhatsApp />
 
-      <main ref={mainRef} className="relative">
+      <main id="conteudo" tabIndex={-1} ref={mainRef} className="relative">
         {/* Continuous scroll-driven signature sewing thread across all 8 chapters */}
         <SewingSpine containerRef={mainRef} />
 

@@ -37,7 +37,7 @@ export const WomensCollectionSection: React.FC = () => {
 
         const getScrollAmount = () => Math.max(0, track.scrollWidth - viewport.clientWidth + 48);
 
-        gsap.to(track, {
+        const runway = gsap.to(track, {
           x: () => -getScrollAmount(),
           ease: 'none',
           scrollTrigger: {
@@ -55,6 +55,25 @@ export const WomensCollectionSection: React.FC = () => {
             },
           },
         });
+
+        // A keyboard visitor can tab into a card ahead of the current pin position.
+        const alignFocusedCard = (event: FocusEvent) => {
+          const link = event.target;
+          const trigger = runway.scrollTrigger;
+          if (!(link instanceof HTMLElement) || !link.matches(':focus-visible') || !trigger) return;
+          const card = link.closest('article');
+          if (!card) return;
+          const box = card.getBoundingClientRect();
+          const bounds = viewport.getBoundingClientRect();
+          if (box.left >= bounds.left && box.right <= bounds.right && trigger.isActive) return;
+          const offset = box.left - track.getBoundingClientRect().left;
+          const fraction = Math.min(1, offset / Math.max(1, getScrollAmount()));
+          window.scrollTo({ top: trigger.start + fraction * (trigger.end - trigger.start), behavior: 'instant' });
+          ScrollTrigger.update();
+          trigger.getTween()?.progress(1);
+        };
+        viewport.addEventListener('focusin', alignFocusedCard);
+        return () => viewport.removeEventListener('focusin', alignFocusedCard);
       });
     }, sectionRef);
 
@@ -73,7 +92,7 @@ export const WomensCollectionSection: React.FC = () => {
       {/* Pinned Runway Viewport on Desktop / Flowing Editorial Stack on Mobile */}
       <div
         ref={runwayViewportRef}
-        className="relative z-20 mx-auto max-w-[1600px] overflow-hidden px-6 pt-8 pb-20 md:px-12 lg:px-16 lg:py-10"
+        className="relative z-20 mx-auto max-w-[1600px] overflow-clip px-6 pt-8 pb-20 md:px-12 lg:px-16 lg:py-10"
       >
         {/* Runway Header */}
         <header className="mb-8 flex flex-col justify-between gap-4 border-b border-[#0F0B09]/15 pb-6 lg:flex-row lg:items-end">
@@ -94,7 +113,7 @@ export const WomensCollectionSection: React.FC = () => {
               {WOMENS_COLLECTION.customizationNote}
             </p>
             {/* Desktop Runway Progress Bar */}
-            <div className="hidden h-[2px] w-56 bg-[#0F0B09]/15 lg:block" aria-hidden="true">
+            <div className="hidden h-[2px] w-56 bg-[#0F0B09]/15 motion-safe:lg:block" aria-hidden="true">
               <div
                 ref={progressBarRef}
                 className="h-full w-full origin-left bg-[#0F0B09]"
@@ -107,7 +126,7 @@ export const WomensCollectionSection: React.FC = () => {
         {/* Horizontal Track on Desktop (>= lg), Vertical Editorial Grid on < lg */}
         <div
           ref={runwayTrackRef}
-          className="flex flex-col gap-16 lg:w-max lg:flex-row lg:items-center lg:gap-14 lg:pr-20"
+          className="flex flex-col gap-16 motion-safe:lg:w-max motion-safe:lg:flex-row motion-safe:lg:items-center motion-safe:lg:gap-14 motion-safe:lg:pr-20"
         >
           {WOMENS_COLLECTION.models.map((model, idx) => {
             const staggeredOffset =
@@ -117,7 +136,7 @@ export const WomensCollectionSection: React.FC = () => {
             return (
               <article
                 key={model.id}
-                className={`grid grid-cols-1 items-center gap-7 md:grid-cols-12 lg:w-[760px] lg:shrink-0 lg:gap-8 xl:w-[820px] ${staggeredOffset}`}
+                className={`grid grid-cols-1 items-center gap-7 md:grid-cols-12 motion-safe:lg:w-[760px] lg:shrink-0 lg:gap-8 motion-safe:xl:w-[820px] ${staggeredOffset}`}
               >
                 <div className="md:col-span-6">
                   <StitchFrame

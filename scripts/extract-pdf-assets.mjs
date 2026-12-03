@@ -138,7 +138,6 @@ async function main() {
   // Page 1 — Hero black tailored shirt (crop matching PDF Page 1 framing without corner badge)
   await toSharpInstance(pdfBuf, 26)
     .extract({ left: 0, top: 270, width: 1024, height: 860 })
-    .resize({ width: 1600, withoutEnlargement: false })
     .webp({ quality: 86 })
     .toFile(path.join(OUT_DIR, 'hero-shirt.webp'));
 
@@ -151,7 +150,7 @@ async function main() {
 
   // Page 1 secondary architectural detail (white cuff, 2554x3831)
   await toSharpInstance(pdfBuf, 25)
-    .resize({ width: 1200, withoutEnlargement: true })
+    .resize({ width: 240, withoutEnlargement: true })
     .webp({ quality: 84 })
     .toFile(path.join(OUT_DIR, 'atelier-white-cuff.webp'));
 

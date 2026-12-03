@@ -1,8 +1,6 @@
 import heroShirtImg from '../assets/images/hero-shirt.webp';
 import atelierWhiteCuffImg from '../assets/images/atelier-white-cuff.webp';
 import logoTransparentImg from '../assets/images/logo-geomar-transparent.webp';
-import logoLightImg from '../assets/images/logo-geomar-light.webp';
-import logoOriginalImg from '../assets/images/logo-geomar-original.webp';
 import masculinoSlimImg from '../assets/images/masculino-slim.webp';
 import masculinoTradicionalImg from '../assets/images/masculino-tradicional.webp';
 import femininoTradicionalImg from '../assets/images/feminino-tradicional.webp';
@@ -64,18 +62,6 @@ export const BRAND_ASSETS = {
     width: 678,
     height: 516,
   } satisfies CatalogImage,
-  logoLight: {
-    src: logoLightImg,
-    alt: 'Logotipo Geomar Alfaiataria em versão clara',
-    width: 678,
-    height: 516,
-  } satisfies CatalogImage,
-  logoOriginal: {
-    src: logoOriginalImg,
-    alt: 'Selo original Geomar Alfaiataria',
-    width: 1004,
-    height: 1004,
-  } satisfies CatalogImage,
 };
 
 export const HERO_CONTENT = {
@@ -84,14 +70,14 @@ export const HERO_CONTENT = {
   image: {
     src: heroShirtImg,
     alt: 'Camisa social preta sob medida da Geomar Alfaiataria com acabamento artesanal',
-    width: 1600,
-    height: 1344,
+    width: 1024,
+    height: 860,
   } satisfies CatalogImage,
   detailImage: {
     src: atelierWhiteCuffImg,
     alt: 'Detalhe de punho e costura em alfaiataria branca',
-    width: 1200,
-    height: 1800,
+    width: 240,
+    height: 360,
   } satisfies CatalogImage,
 };
 

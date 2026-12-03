@@ -2,6 +2,8 @@
 
 Site institucional e catálogo digital editorial desenvolvido para a **Geomar Alfaiataria**, reinterpretando o catálogo original em PDF como uma experiência interativa de 8 capítulos conectada por uma linha de costura animada sincronizada com a rolagem da página.
 
+O [relatório de auditoria](AUDITORIA.md) registra as medições de rolagem, os testes por dispositivo e os ajustes de acessibilidade.
+
 ---
 
 ## Conceito Criativo: *Uma Experiência Costurada*
@@ -130,6 +132,8 @@ O projeto já inclui `vercel.json` com cabeçalhos de cache imutável para `/ass
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
 4. Clique em **Deploy**.
+
+A build usa o domínio de produção informado pela Vercel para gerar a URL canônica e as imagens sociais absolutas. Para escolher um domínio próprio, defina `VITE_SITE_URL` na build com a origem HTTPS oficial da marca.
 
 Ou publique diretamente via Vercel CLI:
 

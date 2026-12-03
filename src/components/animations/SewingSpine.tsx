@@ -16,11 +16,9 @@ interface SewingSpineProps {
  */
 export const SewingSpine: React.FC<SewingSpineProps> = ({ containerRef }) => {
   const [docSize, setDocSize] = useState({ width: 1200, height: 6400 });
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = docSize.width < 768;
 
-  const svgRef = useRef<SVGSVGElement>(null);
   const threadRef = useRef<SVGPathElement>(null);
-  const stitchRef = useRef<SVGPathElement>(null);
   const needleGroupRef = useRef<SVGGElement>(null);
 
   const reducedMotion = useReducedMotion();
@@ -30,18 +28,15 @@ export const SewingSpine: React.FC<SewingSpineProps> = ({ containerRef }) => {
       const container = containerRef.current;
       const height = container ? Math.max(container.scrollHeight, 1200) : document.body.scrollHeight;
       const width = window.innerWidth;
-      setIsMobile(width < 768);
-      setDocSize({ width, height });
+      setDocSize(prev => prev.width === width && prev.height === height ? prev : { width, height });
     };
 
     updateSize();
     const ro = new ResizeObserver(() => updateSize());
     if (containerRef.current) ro.observe(containerRef.current);
-    window.addEventListener('resize', updateSize, { passive: true });
 
     return () => {
       ro.disconnect();
-      window.removeEventListener('resize', updateSize);
     };
   }, [containerRef]);
 
@@ -94,64 +89,56 @@ export const SewingSpine: React.FC<SewingSpineProps> = ({ containerRef }) => {
 
   useLayoutEffect(() => {
     const mainPath = threadRef.current;
-    const stitchPath = stitchRef.current;
     const needle = needleGroupRef.current;
     const container = containerRef.current;
 
-    if (!mainPath || !stitchPath || !container) return;
+    if (!mainPath || !container) return;
 
     const totalLen = mainPath.getTotalLength();
     if (!totalLen || Number.isNaN(totalLen)) return;
 
-    if (reducedMotion) {
-      mainPath.style.strokeDasharray = `${totalLen}`;
-      mainPath.style.strokeDashoffset = '0';
-      stitchPath.style.opacity = '0.45';
+    if (reducedMotion) return;
+
+    // The curve only changes on resize. Sample its arc length once, before
+    // writing styles, so moving the needle never forces SVG layout on scroll.
+    const intervals = Math.max(1, Math.ceil(totalLen / 24));
+    const samples = Array.from({ length: intervals + 1 }, (_, index) =>
+      mainPath.getPointAtLength(totalLen * index / intervals)
+    );
+    const draw = (progress: number) => {
+      mainPath.style.strokeDashoffset = String(totalLen * (1 - progress));
+      if (!needle) return;
+      const position = progress * intervals;
+      const index = Math.min(intervals - 1, Math.floor(position));
+      const from = samples[index];
+      const to = samples[index + 1];
+      const fraction = position - index;
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+      needle.setAttribute('transform', `translate(${from.x + fraction * dx} ${from.y + fraction * dy}) rotate(${angle})`);
+      needle.style.opacity = progress > 0.01 && progress < 0.995 ? '1' : '0';
+    };
+
+    mainPath.style.strokeDasharray = String(totalLen);
+    const trigger = ScrollTrigger.create({
+      trigger: container,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: self => draw(self.progress),
+      onRefresh: self => draw(self.progress),
+    });
+    draw(trigger.progress);
+    return () => {
+      trigger.kill();
+      mainPath.style.removeProperty('stroke-dasharray');
+      mainPath.style.removeProperty('stroke-dashoffset');
       if (needle) needle.style.opacity = '0';
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      mainPath.style.strokeDasharray = `${totalLen}`;
-      mainPath.style.strokeDashoffset = `${totalLen}`;
-
-      const state = { progress: 0 };
-
-      const updateNeedle = (prog: number) => {
-        const clamped = Math.min(0.999, Math.max(0.001, prog));
-        const dist = clamped * totalLen;
-        mainPath.style.strokeDashoffset = `${totalLen - dist}`;
-
-        if (needle) {
-          const pt = mainPath.getPointAtLength(dist);
-          const ahead = mainPath.getPointAtLength(Math.min(totalLen, dist + 6));
-          const angle = (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI;
-          needle.setAttribute('transform', `translate(${pt.x}, ${pt.y}) rotate(${angle + 90})`);
-          needle.style.opacity = prog > 0.01 && prog < 0.995 ? '1' : '0';
-        }
-      };
-
-      updateNeedle(0);
-
-      gsap.to(state, {
-        progress: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: container,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.45,
-          onUpdate: (self) => updateNeedle(self.progress),
-        },
-      });
-    }, svgRef);
-
-    return () => ctx.revert();
+    };
   }, [pathD, reducedMotion, containerRef]);
 
   return (
     <svg
-      ref={svgRef}
       aria-hidden="true"
       viewBox={`0 0 ${isMobile ? docSize.width : 1200} ${docSize.height}`}
       preserveAspectRatio="none"
@@ -169,13 +156,12 @@ export const SewingSpine: React.FC<SewingSpineProps> = ({ containerRef }) => {
 
       {/* Running stitch accompaniment */}
       <path
-        ref={stitchRef}
         d={pathD}
         fill="none"
         stroke="#8B735B"
         strokeWidth="1"
         strokeDasharray="6 8"
-        opacity="0.35"
+        opacity={reducedMotion ? 0.45 : 0.35}
       />
 
       {/* Progressive active sewing thread */}

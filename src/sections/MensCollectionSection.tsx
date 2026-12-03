@@ -45,8 +45,7 @@ export const MensCollectionSection: React.FC = () => {
 
       if (seamLineRef.current) {
         const len = seamLineRef.current.getTotalLength();
-        seamLineRef.current.style.strokeDasharray = `${len}`;
-        seamLineRef.current.style.strokeDashoffset = `${len}`;
+        gsap.set(seamLineRef.current, { strokeDasharray: len, strokeDashoffset: len });
         gsap.to(seamLineRef.current, {
           strokeDashoffset: 0,
           ease: 'none',

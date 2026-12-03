@@ -1,29 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import { usePastScrollPosition } from '../hooks/usePastScrollPosition';
+import React from 'react';
 import { BRAND } from '../config/brand';
 import { buildGeneralAppointmentUrl } from '../utils/whatsapp';
+
+const floatingButtonStart = () => window.innerHeight * 0.45;
 
 /**
  * Discreet tailored WhatsApp floating button, prioritized for mobile access
  * while preserving the editorial aesthetic on desktop.
  */
 export const FloatingWhatsApp: React.FC = () => {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setVisible(window.scrollY > window.innerHeight * 0.45);
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const visible = usePastScrollPosition(floatingButtonStart);
 
   return (
     <a
+      inert={!visible}
       href={buildGeneralAppointmentUrl()}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Agendar atendimento via WhatsApp com ${BRAND.contactPerson}`}
+      aria-label={`Agendar · ${BRAND.contactPerson} via WhatsApp`}
       className={`group fixed right-4 bottom-5 z-40 flex items-center gap-3 border border-[#C4AF94]/50 bg-[#14110F] px-3.5 py-3 text-[#ECEAE5] shadow-[0_8px_24px_rgba(15,11,9,0.22)] transition-all duration-400 hover:border-[#C4AF94] hover:bg-[#1E1916] md:right-7 md:bottom-7 ${
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'
       }`}

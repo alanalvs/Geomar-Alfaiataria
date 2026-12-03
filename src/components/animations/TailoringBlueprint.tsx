@@ -48,7 +48,7 @@ export const TailoringBlueprint: React.FC = () => {
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const svg = svgRef.current;
-    if (!stage || !svg) return;
+    if (!stage || !svg || reducedMotion) return;
 
     const measurePaths = Array.from(svg.querySelectorAll<SVGGeometryElement>('.bp-measure'));
     const measureLabels = Array.from(svg.querySelectorAll<SVGElement>('.bp-measure-label'));
@@ -60,42 +60,13 @@ export const TailoringBlueprint: React.FC = () => {
     const cutTrack = svg.querySelector<SVGPathElement>('#bp-cut-track');
     const stitchTrack = svg.querySelector<SVGPathElement>('#bp-stitch-track');
 
-    const prepDraw = (els: SVGGeometryElement[]) => {
-      els.forEach((el) => {
-        const len = el.getTotalLength();
-        el.style.strokeDasharray = `${len}`;
-        el.style.strokeDashoffset = `${len}`;
-      });
-    };
-
-    if (reducedMotion) {
-      [...measurePaths, ...patternPaths, ...cutPaths, ...stitchPaths].forEach((el) => {
-        el.style.strokeDasharray = 'none';
-        el.style.strokeDashoffset = '0';
-        el.style.opacity = '0.9';
-      });
-      measureLabels.forEach((el) => {
-        el.style.opacity = '0.8';
-      });
-      buttonGroups.forEach((el) => {
-        el.style.opacity = '1';
-      });
-      if (finalGroup) finalGroup.style.opacity = '1';
-      setActivePhase(4);
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      prepDraw(measurePaths);
-      prepDraw(patternPaths);
-      prepDraw(stitchPaths);
-
-      // Cut paths use dashed pattern after reveal via opacity + clip or dashoffset
-      cutPaths.forEach((el) => {
-        const len = el.getTotalLength();
-        el.dataset.origDash = el.getAttribute('stroke-dasharray') ?? '';
-        el.style.strokeDasharray = `${len}`;
-        el.style.strokeDashoffset = `${len}`;
+    const media = gsap.matchMedia(stage);
+    media.add({ desktop: '(min-width: 1024px)', all: 'all' }, context => {
+      const pinStage = Boolean(context.conditions?.desktop);
+      const paths = [...measurePaths, ...patternPaths, ...cutPaths, ...stitchPaths];
+      const lengths = paths.map(path => path.getTotalLength());
+      paths.forEach((path, i) => {
+        gsap.set(path, { strokeDasharray: lengths[i], strokeDashoffset: lengths[i] });
       });
 
       gsap.set(measureLabels, { opacity: 0, y: 6 });
@@ -104,117 +75,111 @@ export const TailoringBlueprint: React.FC = () => {
       if (shearsRef.current) gsap.set(shearsRef.current, { opacity: 0 });
       if (needleRef.current) gsap.set(needleRef.current, { opacity: 0 });
 
-      const buildTimeline = (pinStage: boolean) => {
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: stage,
-            start: pinStage ? 'top top+=72' : 'top 80%',
-            end: pinStage ? '+=185%' : 'bottom 35%',
-            scrub: pinStage ? 1 : 0.7,
-            pin: pinStage,
-            anticipatePin: 1,
-            onUpdate: (self) => {
-              const idx = Math.min(4, Math.floor(self.progress * 5));
-              setActivePhase(idx);
-            },
-          },
-        });
+      let lastPhase = -1;
+      const tl = gsap.timeline({
+        onUpdate() {
+          const time = this.time();
+          const phase = time >= 4.65 ? 4 : time >= 3.4 ? 3 : time >= 2.2 ? 2 : time >= 0.9 ? 1 : 0;
+          if (phase !== lastPhase) {
+            lastPhase = phase;
+            setActivePhase(phase);
+          }
+        },
+        scrollTrigger: {
+          trigger: stage,
+          start: pinStage ? 'top top+=72' : 'top 80%',
+          end: pinStage ? '+=185%' : 'bottom 35%',
+          scrub: pinStage ? 1 : 0.7,
+          pin: pinStage,
+          anticipatePin: 1,
+        },
+      });
 
-        // Phase 1: Measurements
-        tl.to(measurePaths, { strokeDashoffset: 0, duration: 1, stagger: 0.08, ease: 'none' }, 0)
-          .to(measureLabels, { opacity: 0.9, y: 0, duration: 0.6, stagger: 0.08 }, 0.3);
+      // Phase 1: Measurements
+      tl.to(measurePaths, { strokeDashoffset: 0, duration: 1, stagger: 0.08, ease: 'none' }, 0)
+        .to(measureLabels, { opacity: 0.9, y: 0, duration: 0.6, stagger: 0.08 }, 0.3);
 
-        // Phase 2: Pattern Drafting
-        tl.to(patternPaths, { strokeDashoffset: 0, duration: 1.5, stagger: 0.1, ease: 'none' }, 0.9);
+      // Phase 2: Pattern Drafting
+      tl.to(patternPaths, { strokeDashoffset: 0, duration: 1.5, stagger: 0.1, ease: 'none' }, 0.9);
 
-        // Phase 3: Cutting Allowance + Traveling Tailor Shears
-        tl.to(
-          cutPaths,
-          {
-            strokeDashoffset: 0,
-            duration: 1.2,
-            stagger: 0.08,
-            ease: 'none',
-            onComplete: () => {
-              cutPaths.forEach((el) => {
-                el.style.strokeDasharray = '6 5';
-              });
-            },
-          },
-          2.2
-        );
+      // Phase 3: Cutting Allowance + Traveling Tailor Shears
+      tl.to(
+        cutPaths,
+        {
+          strokeDashoffset: 0,
+          duration: 1.2,
+          stagger: 0.08,
+          ease: 'none',
+        },
+        2.2
+      ).set(cutPaths, { strokeDasharray: '6 5' }, 3.4);
 
-        if (cutTrack && shearsRef.current) {
-          const cutLen = cutTrack.getTotalLength();
-          const shearState = { p: 0 };
-          tl.to(shearsRef.current, { opacity: 1, duration: 0.12 }, 2.2)
-            .to(
-              shearState,
-              {
-                p: 1,
-                duration: 1.15,
-                ease: 'none',
-                onUpdate: () => {
-                  if (!shearsRef.current) return;
-                  const pt = cutTrack.getPointAtLength(shearState.p * cutLen);
-                  const pt2 = cutTrack.getPointAtLength(Math.min(cutLen, shearState.p * cutLen + 5));
-                  const ang = (Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180) / Math.PI;
-                  shearsRef.current.setAttribute('transform', `translate(${pt.x}, ${pt.y}) rotate(${ang})`);
-                },
+      if (cutTrack && shearsRef.current) {
+        const cutLen = cutTrack.getTotalLength();
+        const shearState = { p: 0 };
+        tl.to(shearsRef.current, { opacity: 1, duration: 0.12 }, 2.2)
+          .to(
+            shearState,
+            {
+              p: 1,
+              duration: 1.15,
+              ease: 'none',
+              onUpdate: () => {
+                if (!shearsRef.current) return;
+                const pt = cutTrack.getPointAtLength(shearState.p * cutLen);
+                const pt2 = cutTrack.getPointAtLength(Math.min(cutLen, shearState.p * cutLen + 5));
+                const ang = (Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180) / Math.PI;
+                shearsRef.current.setAttribute('transform', `translate(${pt.x}, ${pt.y}) rotate(${ang})`);
               },
-              2.22
-            )
-            .to(shearsRef.current, { opacity: 0, duration: 0.15 }, 3.35);
-        }
+            },
+            2.22
+          )
+          .to(shearsRef.current, { opacity: 0, duration: 0.15 }, 3.35);
+      }
 
-        // Phase 4: Topstitching + Needle + Cross-stitched Buttons
-        tl.to(stitchPaths, { strokeDashoffset: 0, duration: 1.4, stagger: 0.08, ease: 'none' }, 3.4);
+      // Phase 4: Topstitching + Needle + Cross-stitched Buttons
+      tl.to(stitchPaths, { strokeDashoffset: 0, duration: 1.4, stagger: 0.08, ease: 'none' }, 3.4);
 
-        if (stitchTrack && needleRef.current) {
-          const sLen = stitchTrack.getTotalLength();
-          const needleState = { p: 0 };
-          tl.to(needleRef.current, { opacity: 1, duration: 0.12 }, 3.4)
-            .to(
-              needleState,
-              {
-                p: 1,
-                duration: 1.35,
-                ease: 'none',
-                onUpdate: () => {
-                  if (!needleRef.current) return;
-                  const pt = stitchTrack.getPointAtLength(needleState.p * sLen);
-                  const pt2 = stitchTrack.getPointAtLength(Math.min(sLen, needleState.p * sLen + 5));
-                  const ang = (Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180) / Math.PI;
-                  needleRef.current.setAttribute(
-                    'transform',
-                    `translate(${pt.x}, ${pt.y}) rotate(${ang + 65})`
-                  );
-                },
+      if (stitchTrack && needleRef.current) {
+        const sLen = stitchTrack.getTotalLength();
+        const needleState = { p: 0 };
+        tl.to(needleRef.current, { opacity: 1, duration: 0.12 }, 3.4)
+          .to(
+            needleState,
+            {
+              p: 1,
+              duration: 1.35,
+              ease: 'none',
+              onUpdate: () => {
+                if (!needleRef.current) return;
+                const pt = stitchTrack.getPointAtLength(needleState.p * sLen);
+                const pt2 = stitchTrack.getPointAtLength(Math.min(sLen, needleState.p * sLen + 5));
+                const ang = (Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180) / Math.PI;
+                needleRef.current.setAttribute(
+                  'transform',
+                  `translate(${pt.x}, ${pt.y}) rotate(${ang + 65})`
+                );
               },
-              3.42
-            )
-            .to(needleRef.current, { opacity: 0, duration: 0.15 }, 4.75);
-        }
+            },
+            3.42
+          )
+          .to(needleRef.current, { opacity: 0, duration: 0.15 }, 4.75);
+      }
 
-        tl.to(
-          buttonGroups,
-          { opacity: 1, scale: 1, duration: 0.4, stagger: 0.1, ease: 'back.out(1.6)' },
-          3.9
-        );
+      tl.to(
+        buttonGroups,
+        { opacity: 1, scale: 1, duration: 0.4, stagger: 0.1, ease: 'back.out(1.6)' },
+        3.9
+      );
 
-        // Phase 5: Final Bespoke Shirt Emergence
-        if (finalGroup) {
-          tl.to(finalGroup, { opacity: 1, duration: 0.9, ease: 'power2.out' }, 4.65);
-        }
-        tl.to([...measurePaths, ...measureLabels], { opacity: 0.28, duration: 0.6 }, 4.75);
-      };
+      // Phase 5: Final Bespoke Shirt Emergence
+      if (finalGroup) {
+        tl.to(finalGroup, { opacity: 1, duration: 0.9, ease: 'power2.out' }, 4.65);
+      }
+      tl.to([...measurePaths, ...measureLabels], { opacity: 0.28, duration: 0.6 }, 4.75);
+    });
 
-      const mm = gsap.matchMedia();
-      mm.add('(min-width: 1024px)', () => buildTimeline(true));
-      mm.add('(max-width: 1023px)', () => buildTimeline(false));
-    }, stageRef);
-
-    return () => ctx.revert();
+    return () => media.revert();
   }, [reducedMotion]);
 
   return (
@@ -427,8 +392,8 @@ export const TailoringBlueprint: React.FC = () => {
 
         <ol className="mt-2 space-y-2.5">
           {PHASES.map((phase, idx) => {
-            const isCurrent = idx === activePhase;
-            const isDone = idx < activePhase;
+            const isCurrent = idx === (reducedMotion ? 4 : activePhase);
+            const isDone = idx < (reducedMotion ? 4 : activePhase);
             return (
               <li
                 key={phase.step}

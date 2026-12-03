@@ -1,10 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { CatalogImage } from '../data/catalog';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 type RevealDirection = 'up' | 'left' | 'right' | 'unroll';
 
@@ -29,7 +25,7 @@ const CLIP_START: Record<RevealDirection, string> = {
 
 /**
  * Editorial photograph container with tailor's corner registration notches,
- * stitched border trace and ScrollTrigger clip-path + gentle scale reveal.
+ * stitched border trace and a one-shot, directional photo reveal.
  */
 export const StitchFrame: React.FC<StitchFrameProps> = ({
   image,
@@ -42,71 +38,53 @@ export const StitchFrame: React.FC<StitchFrameProps> = ({
   caption,
   cornerTag,
 }) => {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const maskRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const frameRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
 
   useLayoutEffect(() => {
-    if (reducedMotion || !frameRef.current || !maskRef.current || !imgRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        maskRef.current,
-        { clipPath: CLIP_START[reveal] },
-        {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          duration: 1.05,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: frameRef.current,
-            start: 'top 84%',
-            once: true,
-          },
-        }
-      );
-
-      gsap.fromTo(
-        imgRef.current,
-        { scale: 1.09 },
-        {
-          scale: 1,
-          duration: 1.35,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: frameRef.current,
-            start: 'top 86%',
-            once: true,
-          },
-        }
-      );
-    }, frameRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion, reveal]);
+    const frame = frameRef.current;
+    if (!frame || reducedMotion) return;
+    // Intersection includes the horizontal clipping of the women's runway.
+    // A one-shot reveal needs no work on subsequent scroll events.
+    frame.dataset.reveal = 'waiting';
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      frame.dataset.reveal = 'playing';
+      observer.disconnect();
+    }, { rootMargin: '0px 0px -12% 0px' });
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      delete frame.dataset.reveal;
+    };
+  }, [reducedMotion]);
 
   const notchColor = darkSurface ? 'border-[#C4AF94]/55' : 'border-[#0F0B09]/40';
   const frameSurface = darkSurface ? 'bg-[#1D1916]' : 'bg-[#D2CEC8]';
 
   return (
-    <figure ref={frameRef} className={`group relative ${className}`}>
+    <figure
+      ref={frameRef}
+      className={`stitch-frame group relative ${className}`}
+      style={{ '--reveal-inset': CLIP_START[reveal] } as React.CSSProperties}
+    >
       <div className={`relative overflow-hidden ${aspectClass} ${frameSurface}`}>
         {/* Tailor corner registration marks */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-2 left-2 z-20 h-3 w-3 border-t border-l ${notchColor} transition-all duration-500 group-hover:h-4 group-hover:w-4`}
+          className={`pointer-events-none absolute top-2 left-2 origin-top-left z-20 h-3 w-3 border-t border-l ${notchColor} transition-transform duration-500 group-hover:scale-[1.33]`}
         />
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-2 right-2 z-20 h-3 w-3 border-t border-r ${notchColor} transition-all duration-500 group-hover:h-4 group-hover:w-4`}
+          className={`pointer-events-none absolute top-2 right-2 origin-top-right z-20 h-3 w-3 border-t border-r ${notchColor} transition-transform duration-500 group-hover:scale-[1.33]`}
         />
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-2 left-2 z-20 h-3 w-3 border-b border-l ${notchColor} transition-all duration-500 group-hover:h-4 group-hover:w-4`}
+          className={`pointer-events-none absolute bottom-2 left-2 origin-bottom-left z-20 h-3 w-3 border-b border-l ${notchColor} transition-transform duration-500 group-hover:scale-[1.33]`}
         />
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute right-2 bottom-2 z-20 h-3 w-3 border-r border-b ${notchColor} transition-all duration-500 group-hover:h-4 group-hover:w-4`}
+          className={`pointer-events-none absolute right-2 bottom-2 origin-bottom-right z-20 h-3 w-3 border-r border-b ${notchColor} transition-transform duration-500 group-hover:scale-[1.33]`}
         />
 
         {/* Running stitch hairline overlay on hover */}
@@ -137,16 +115,15 @@ export const StitchFrame: React.FC<StitchFrameProps> = ({
           </span>
         )}
 
-        <div ref={maskRef} className="h-full w-full">
+        <div className="photo-mask h-full w-full">
           <img
-            ref={imgRef}
             src={image.src}
             alt={image.alt}
             width={image.width}
             height={image.height}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
-            className={`h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03] ${imgClassName}`}
+            className={`h-full w-full transition-[scale] duration-700 ease-out group-hover:scale-[1.03] ${imgClassName}`}
           />
         </div>
       </div>

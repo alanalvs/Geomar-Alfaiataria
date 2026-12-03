@@ -1,30 +1,19 @@
 import React, { useEffect, useRef } from 'react';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 /**
  * Hairline top scroll progress thread driven via GPU transform scaleX.
  */
 export const ScrollProgressBar: React.FC = () => {
   const barRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
-
   useEffect(() => {
-    const updateProgress = () => {
-      if (!barRef.current) return;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      barRef.current.style.transform = `scaleX(${progress})`;
+    const update = (trigger: ScrollTrigger) => {
+      if (barRef.current) barRef.current.style.transform = `scaleX(${trigger.progress})`;
     };
-
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
-    };
-  }, [reducedMotion]);
+    const trigger = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: update, onRefresh: update });
+    update(trigger);
+    return () => trigger.kill();
+  }, []);
 
   return (
     <div

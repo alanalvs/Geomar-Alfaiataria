@@ -1,23 +1,18 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 
-/**
- * Subscribes to the user's OS/browser reduced-motion preference.
- */
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
+const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const getSnapshot = () => preference.matches;
+const subscribe = (notify: () => void) => {
+  preference.addEventListener('change', notify);
+  return () => preference.removeEventListener('change', notify);
+};
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+export const MotionPreference = createContext(false);
 
-    setReduced(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+export function useSystemMotionPreference() {
+  return useSyncExternalStore(subscribe, getSnapshot);
+}
 
-  return reduced;
+export function useReducedMotion() {
+  return useContext(MotionPreference);
 }

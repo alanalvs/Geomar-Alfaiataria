@@ -49,8 +49,7 @@ export const HeritageSection: React.FC = () => {
 
       if (bridgePathRef.current) {
         const len = bridgePathRef.current.getTotalLength();
-        bridgePathRef.current.style.strokeDasharray = `${len}`;
-        bridgePathRef.current.style.strokeDashoffset = `${len}`;
+        gsap.set(bridgePathRef.current, { strokeDasharray: len, strokeDashoffset: len });
         gsap.to(bridgePathRef.current, {
           strokeDashoffset: 0,
           duration: 1.4,

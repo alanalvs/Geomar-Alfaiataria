@@ -1,3 +1,4 @@
+import { navigateToChapter } from '../utils/navigation';
 import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -27,8 +28,7 @@ export const ContactSection: React.FC = () => {
     const ctx = gsap.context(() => {
       if (seamFinishRef.current) {
         const len = seamFinishRef.current.getTotalLength();
-        seamFinishRef.current.style.strokeDasharray = `${len}`;
-        seamFinishRef.current.style.strokeDashoffset = `${len}`;
+        gsap.set(seamFinishRef.current, { strokeDasharray: len, strokeDashoffset: len });
         gsap.to(seamFinishRef.current, {
           strokeDashoffset: 0,
           duration: 1.3,
@@ -56,7 +56,7 @@ export const ContactSection: React.FC = () => {
   }, [reducedMotion]);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateToChapter('capitulo-01');
   };
 
   return (

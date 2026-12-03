@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { usePastScrollPosition } from '../hooks/usePastScrollPosition';
+import { navigateToChapter } from '../utils/navigation';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { BRAND, CHAPTERS } from '../config/brand';
 import { buildGeneralAppointmentUrl } from '../utils/whatsapp';
 import { BrandMonogram } from './BrandMonogram';
@@ -13,35 +15,30 @@ interface EditorialHeaderProps {
  */
 export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterIndex }) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+  const scrolledPastHero = usePastScrollPosition(80);
+  const indexButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const activeChapter = CHAPTERS[activeChapterIndex] ?? CHAPTERS[0];
   const isDarkSurface = activeChapter.theme === 'dark';
 
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolledPastHero(window.scrollY > 80);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!menuOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
   }, [menuOpen]);
 
-  const jumpTo = (id: string) => {
+  const closeIndex = () => {
+    dialogRef.current?.close();
     setMenuOpen(false);
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    indexButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  const jumpTo = (id: string) => {
+    dialogRef.current?.close();
+    setMenuOpen(false);
+    navigateToChapter(id);
   };
 
   const barBg = !scrolledPastHero
@@ -101,9 +98,10 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterI
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
+              ref={indexButtonRef}
               aria-expanded={menuOpen}
               aria-controls="editorial-index-drawer"
-              aria-label={menuOpen ? 'Fechar índice de capítulos' : 'Abrir índice de capítulos'}
+              aria-label={menuOpen ? 'Fechar índice de capítulos' : 'Índice de capítulos'}
               className="flex cursor-pointer items-center gap-2.5 border border-current/30 px-3.5 py-2 font-sans text-[10px] tracking-[0.24em] uppercase transition-colors hover:border-current"
             >
               <span>{menuOpen ? 'Fechar' : 'Índice'}</span>
@@ -118,12 +116,15 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterI
 
       {/* Editorial Magazine Table of Contents Overlay */}
       {menuOpen && (
-        <div
+        <dialog
+          ref={dialogRef}
           id="editorial-index-drawer"
-          role="dialog"
-          aria-modal="true"
+          onCancel={event => {
+            event.preventDefault();
+            closeIndex();
+          }}
           aria-label="Índice do catálogo Geomar Alfaiataria"
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#14110F] px-6 py-8 text-[#ECEAE5] md:px-14 md:py-12"
+          className="fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col justify-between overflow-y-auto overscroll-contain bg-[#14110F] px-6 py-8 text-[#ECEAE5] md:px-14 md:py-12"
         >
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between border-b border-[#C4AF94]/20 pb-5">
             <div className="flex items-center gap-3">
@@ -134,7 +135,7 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterI
             </div>
             <button
               type="button"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeIndex}
               className="cursor-pointer border border-[#C4AF94]/40 px-4 py-2 font-sans text-[10px] tracking-[0.24em] uppercase text-[#ECEAE5] transition-colors hover:border-[#C4AF94] hover:text-[#C4AF94]"
             >
               Fechar [ESC]
@@ -155,7 +156,8 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterI
                     e.preventDefault();
                     jumpTo(chapter.id);
                   }}
-                  className={`group flex items-baseline justify-between border-b border-[#ECEAE5]/12 py-3.5 transition-colors hover:border-[#C4AF94] ${
+                  aria-current={isCurrent ? 'location' : undefined}
+                  className={`group flex items-baseline justify-between gap-2 border-b border-[#ECEAE5]/12 py-3.5 transition-colors hover:border-[#C4AF94] ${
                     isCurrent ? 'text-[#C4AF94]' : 'text-[#ECEAE5]'
                   }`}
                 >
@@ -188,7 +190,7 @@ export const EditorialHeader: React.FC<EditorialHeaderProps> = ({ activeChapterI
               Agendar Atendimento via WhatsApp
             </a>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );
